@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Admin — LeadRadar</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Outfit:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0c0c10;--surface:#14141a;--surface2:#1c1c25;--border:rgba(255,255,255,0.07);--border2:rgba(255,255,255,0.12);--orange:#e8440a;--orange2:#ff6b35;--green:#00d97e;--hot:#ff3060;--blue:#4d9fff;--text:#f0f0f8;--muted:#6b6b80;--muted2:#9898b0;}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:'Outfit',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;}
+.topbar{background:var(--surface);border-bottom:1px solid var(--border);padding:14px 32px;display:flex;align-items:center;justify-content:space-between;}
+.topbar-logo{font-family:'Bebas Neue',sans-serif;font-size:20px;letter-spacing:1px;}
+.topbar-logo span{color:var(--orange);}
+.topbar-right{display:flex;align-items:center;gap:16px;font-size:13px;color:var(--muted);}
+.topbar-right a{color:var(--muted);text-decoration:none;font-size:13px;}
+.topbar-right a:hover{color:var(--text);}
+.content{max-width:1200px;margin:0 auto;padding:32px;}
+.stats-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:14px;margin-bottom:32px;}
+.stat{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:20px;}
+.stat-label{font-size:10px;font-family:'DM Mono',monospace;text-transform:uppercase;letter-spacing:1.5px;color:var(--muted);margin-bottom:8px;}
+.stat-val{font-family:'Bebas Neue',sans-serif;font-size:38px;line-height:1;}
+.stat-val.orange{color:var(--orange);}
+.stat-val.green{color:var(--green);}
+.stat-val.blue{color:var(--blue);}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:12px;margin-bottom:24px;}
+.card-header{padding:18px 24px;border-bottom:1px solid var(--border);font-weight:600;font-size:15px;display:flex;align-items:center;justify-content:space-between;}
+table{width:100%;border-collapse:collapse;}
+thead th{padding:10px 16px;text-align:left;font-size:10px;font-family:'DM Mono',monospace;text-transform:uppercase;letter-spacing:1.5px;color:var(--muted);border-bottom:1px solid var(--border);}
+tbody td{padding:13px 16px;font-size:13px;border-bottom:1px solid var(--border);vertical-align:middle;}
+tbody tr:last-child td{border-bottom:none;}
+tbody tr:hover td{background:var(--surface2);}
+.plan-pill{display:inline-flex;align-items:center;padding:3px 10px;border-radius:20px;font-size:11px;font-family:'DM Mono',monospace;font-weight:500;}
+.plan-free{background:var(--surface2);color:var(--muted2);border:1px solid var(--border2);}
+.plan-pro{background:rgba(255,107,53,0.1);color:var(--orange2);border:1px solid rgba(255,107,53,0.25);}
+.plan-agency{background:rgba(77,159,255,0.1);color:var(--blue);border:1px solid rgba(77,159,255,0.25);}
+.badge-active{color:var(--green);font-size:11px;}
+.badge-inactive{color:var(--muted);font-size:11px;}
+::-webkit-scrollbar{width:4px;height:4px;}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px;}
+.section-tabs{display:flex;gap:4px;margin-bottom:24px;}
+.tab-btn{padding:8px 18px;border-radius:8px;font-size:13px;cursor:pointer;border:1px solid var(--border);background:transparent;color:var(--muted2);font-family:'DM Mono',monospace;transition:all 0.15s;}
+.tab-btn.active{background:var(--surface);color:var(--text);border-color:var(--border2);}
+.search-input{background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:8px 14px;color:var(--text);font-size:13px;outline:none;width:240px;font-family:'Outfit',sans-serif;}
+.search-input:focus{border-color:var(--orange);}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="topbar-logo">Lead<span>Radar</span> <span style="font-size:13px;color:var(--muted);font-family:'Outfit',sans-serif;font-weight:400;margin-left:8px;">Admin</span></div>
+  <div class="topbar-right">
+    <span>{{ users|length }} users</span>
+    <a href="/">View site</a>
+    <a href="/admin/logout" style="color:var(--hot);">Logout</a>
+  </div>
+</div>
+
+<div class="content">
+
+  <!-- Stats -->
+  <div class="stats-grid">
+    <div class="stat">
+      <div class="stat-label">Total users</div>
+      <div class="stat-val blue">{{ users|length }}</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Free users</div>
+      <div class="stat-val">{{ plan_counts.get('free', 0) }}</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Pro ($29/mo)</div>
+      <div class="stat-val orange">{{ plan_counts.get('pro', 0) }}</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Agency ($79/mo)</div>
+      <div class="stat-val green">{{ plan_counts.get('agency', 0) }}</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Est. MRR</div>
+      <div class="stat-val green">${{ plan_counts.get('pro', 0) * 29 + plan_counts.get('agency', 0) * 79 }}</div>
+    </div>
+  </div>
+
+  <div class="stats-grid" style="grid-template-columns:repeat(3,1fr);">
+    <div class="stat">
+      <div class="stat-label">Total searches</div>
+      <div class="stat-val">{{ total_searches }}</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Total saved leads</div>
+      <div class="stat-val">{{ total_saved }}</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Paying users</div>
+      <div class="stat-val orange">{{ plan_counts.get('pro', 0) + plan_counts.get('agency', 0) }}</div>
+    </div>
+  </div>
+
+  <!-- Tabs -->
+  <div class="section-tabs">
+    <button class="tab-btn active" onclick="showTab('users',this)">Users</button>
+    <button class="tab-btn" onclick="showTab('activity',this)">Recent Activity</button>
+  </div>
+
+  <!-- Users table -->
+  <div id="tab-users" class="card">
+    <div class="card-header">
+      <span>All users</span>
+      <input type="text" class="search-input" placeholder="Search by email or name..." oninput="filterUsers(this.value)">
+    </div>
+    <div style="overflow-x:auto;">
+      <table id="usersTable">
+        <thead><tr>
+          <th>User</th>
+          <th>Plan</th>
+          <th>Status</th>
+          <th>Joined</th>
+          <th>Last login</th>
+          <th>Stripe ID</th>
+        </tr></thead>
+        <tbody>
+        {% for u in users %}
+        <tr class="user-row" data-search="{{ u.name|lower }} {{ u.email|lower }}">
+          <td>
+            <div style="font-weight:500;">{{ u.name }}</div>
+            <div style="font-size:12px;color:var(--muted);font-family:'DM Mono',monospace;margin-top:2px;">{{ u.email }}</div>
+          </td>
+          <td>
+            <span class="plan-pill plan-{{ u.plan }}">{{ u.plan }}</span>
+          </td>
+          <td>
+            {% if u.subscription_status == 'active' %}
+            <span class="badge-active">● active</span>
+            {% else %}
+            <span class="badge-inactive">○ {{ u.subscription_status or 'free' }}</span>
+            {% endif %}
+          </td>
+          <td style="font-size:12px;color:var(--muted);font-family:'DM Mono',monospace;">{{ u.created_at[:10] if u.created_at else '—' }}</td>
+          <td style="font-size:12px;color:var(--muted);font-family:'DM Mono',monospace;">{{ u.last_login[:10] if u.last_login else 'never' }}</td>
+          <td style="font-size:11px;color:var(--muted);font-family:'DM Mono',monospace;">{{ u.stripe_customer_id[:16] + '...' if u.stripe_customer_id else '—' }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6" style="text-align:center;padding:48px;color:var(--muted);">No users yet</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Activity table -->
+  <div id="tab-activity" class="card" style="display:none;">
+    <div class="card-header">Recent search activity</div>
+    <div style="overflow-x:auto;">
+      <table>
+        <thead><tr>
+          <th>User</th>
+          <th>Plan</th>
+          <th>Searched for</th>
+          <th>When</th>
+        </tr></thead>
+        <tbody>
+        {% for r in recent %}
+        <tr>
+          <td>
+            <div style="font-weight:500;">{{ r.name }}</div>
+            <div style="font-size:11px;color:var(--muted);font-family:'DM Mono',monospace;">{{ r.email }}</div>
+          </td>
+          <td><span class="plan-pill plan-{{ r.plan }}">{{ r.plan }}</span></td>
+          <td style="font-weight:500;">{{ r.profession }}</td>
+          <td style="font-size:12px;color:var(--muted);font-family:'DM Mono',monospace;">{{ r.created_at[:16] if r.created_at else '—' }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="4" style="text-align:center;padding:48px;color:var(--muted);">No activity yet</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+
+<script>
+function showTab(name, btn) {
+  document.querySelectorAll('[id^="tab-"]').forEach(el => el.style.display = 'none');
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + name).style.display = 'block';
+  btn.classList.add('active');
+}
+
+function filterUsers(q) {
+  const term = q.toLowerCase();
+  document.querySelectorAll('.user-row').forEach(row => {
+    row.style.display = row.dataset.search.includes(term) ? '' : 'none';
+  });
+}
+</script>
+</body>
+</html>

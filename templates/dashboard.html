@@ -1,0 +1,170 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — LeadRadar{% endblock %}
+
+{% block content %}
+<div class="topbar">
+  <div class="topbar-title">LeadRadar</div>
+</div>
+
+<div class="content">
+
+  <!-- HERO -->
+  <div style="margin-bottom:30px;">
+    <h2 style="font-family:'Bebas Neue';font-size:34px;">
+      Find your next client 👇
+    </h2>
+    <p style="color:var(--muted);font-size:14px;">
+      Search Reddit for people actively looking to hire
+    </p>
+  </div>
+
+  <!-- SEARCH BOX -->
+  <div style="margin-bottom:25px;">
+    <div style="display:flex;gap:10px;">
+      <input 
+        id="searchInput"
+        type="text" 
+        placeholder="developer, designer, video editor..."
+        style="flex:1;padding:14px;border-radius:10px;border:1px solid var(--border);outline:none;"
+      />
+      <button 
+        onclick="searchLeads()" 
+        style="padding:14px 24px;background:var(--orange);color:white;border:none;border-radius:10px;cursor:pointer;"
+      >
+        🔍 Find Leads
+      </button>
+    </div>
+
+    <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;">
+      <button onclick="quick('developer')" class="pill">developer</button>
+      <button onclick="quick('designer')" class="pill">designer</button>
+      <button onclick="quick('video editor')" class="pill">video editor</button>
+      <button onclick="quick('copywriter')" class="pill">copywriter</button>
+      <button onclick="quick('marketer')" class="pill">marketer</button>
+    </div>
+  </div>
+
+  <!-- STATS -->
+  <div id="stats" style="display:none;margin-bottom:20px;">
+    <div style="display:flex;gap:20px;font-size:13px;color:var(--muted);">
+      <span>Total: <b id="total">0</b></span>
+      <span>Hot: <b id="hot">0</b></span>
+    </div>
+  </div>
+
+  <!-- LOADING -->
+  <div id="loading" style="display:none;text-align:center;padding:40px;">
+    <div>🔎 Scanning Reddit...</div>
+  </div>
+
+  <!-- EMPTY -->
+  <div id="empty" style="text-align:center;padding:60px;">
+    <div style="font-size:40px;">📡</div>
+    <div>Start searching to find leads</div>
+  </div>
+
+  <!-- RESULTS -->
+  <div id="results" style="display:grid;gap:12px;"></div>
+
+</div>
+
+<!-- JS -->
+<script>
+async function searchLeads() {
+  const q = document.getElementById("searchInput").value.trim();
+  if (!q) return;
+
+  document.getElementById("empty").style.display = "none";
+  document.getElementById("loading").style.display = "block";
+  document.getElementById("results").innerHTML = "";
+
+  const res = await fetch("/api/search", {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({ profession: q })
+  });
+
+  const data = await res.json();
+
+  document.getElementById("loading").style.display = "none";
+
+  if (!data.success) {
+    alert(data.error);
+    return;
+  }
+
+  document.getElementById("stats").style.display = "block";
+  document.getElementById("total").innerText = data.count;
+  document.getElementById("hot").innerText = data.stats.hot;
+
+  render(data.leads);
+}
+
+function render(leads) {
+  const container = document.getElementById("results");
+
+  if (!leads.length) {
+    container.innerHTML = "<p>No leads found</p>";
+    return;
+  }
+
+  container.innerHTML = leads.map(l => `
+    <div style="border:1px solid var(--border);padding:15px;border-radius:10px;">
+      
+      <div style="font-weight:600;margin-bottom:6px;">
+        ${l.title}
+      </div>
+
+      <div style="font-size:13px;color:var(--muted);margin-bottom:8px;">
+        r/${l.subreddit} • ${l.age_hours}h ago • 💬 ${l.comments}
+      </div>
+
+      <div style="display:flex;gap:10px;">
+        <a href="${l.url}" target="_blank" style="color:var(--orange);">View</a>
+
+        <button onclick='copyMsg(${JSON.stringify(l)})'>
+          Copy Reply
+        </button>
+      </div>
+
+    </div>
+  `).join("");
+}
+
+async function copyMsg(lead) {
+  const res = await fetch("/api/outreach", {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({
+      lead: lead,
+      profession: document.getElementById("searchInput").value
+    })
+  });
+
+  const data = await res.json();
+
+  navigator.clipboard.writeText(data.message);
+  alert("Copied message 🚀");
+}
+
+function quick(val){
+  document.getElementById("searchInput").value = val;
+}
+</script>
+
+<style>
+.pill {
+  padding:6px 12px;
+  border:1px solid var(--border);
+  border-radius:20px;
+  background:none;
+  cursor:pointer;
+  font-size:12px;
+}
+.pill:hover {
+  border-color:var(--orange);
+  color:var(--orange);
+}
+</style>
+
+{% endblock %}

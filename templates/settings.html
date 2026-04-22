@@ -1,0 +1,166 @@
+{% extends "base.html" %}
+{% block title %}Settings — LeadRadar{% endblock %}
+{% block content %}
+<div class="topbar"><div class="topbar-title">Settings</div></div>
+<div class="content" style="max-width:640px;">
+
+  <!-- Profile -->
+  <div class="card" style="margin-bottom:20px;">
+    <div style="padding:20px 24px;border-bottom:1px solid var(--border);font-weight:600;">Profile</div>
+    <div class="card-body">
+      <div style="margin-bottom:16px;">
+        <label style="font-size:12px;color:var(--muted);display:block;margin-bottom:6px;text-transform:uppercase;letter-spacing:0.5px;">Name</label>
+        <input type="text" id="nameInput" value="{{ user.name }}" style="background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:10px 14px;color:var(--text);font-size:14px;outline:none;width:100%;font-family:'Outfit',sans-serif;">
+      </div>
+      <div style="margin-bottom:20px;">
+        <label style="font-size:12px;color:var(--muted);display:block;margin-bottom:6px;text-transform:uppercase;letter-spacing:0.5px;">Email</label>
+        <input type="email" value="{{ user.email }}" disabled style="background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:10px 14px;color:var(--muted);font-size:14px;width:100%;cursor:not-allowed;">
+      </div>
+      <button class="btn btn-primary" onclick="saveProfile()">Save changes</button>
+      <span id="saveMsg" style="font-size:13px;color:var(--green);margin-left:12px;display:none;">✓ Saved</span>
+    </div>
+  </div>
+
+  <!-- Plan -->
+  <div class="card" style="margin-bottom:20px;">
+    <div style="padding:20px 24px;border-bottom:1px solid var(--border);font-weight:600;">Subscription</div>
+    <div class="card-body">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+        <div>
+          <div style="font-size:18px;font-weight:600;">{% if plan.badge %}{{ plan.badge }} {% endif %}{{ plan.name }} Plan</div>
+          <div style="font-size:13px;color:var(--muted);margin-top:2px;">
+            {% if plan.price == 0 %}Free — 3 searches/day{% else %}${{ plan.price }}/month — {{ plan.searches_per_day }} searches/day{% endif %}
+          </div>
+        </div>
+        {% if plan.price == 0 %}
+        <a href="/pricing" class="btn btn-primary">⚡ Upgrade</a>
+        {% else %}
+        <a href="/billing/portal" class="btn btn-ghost">Manage billing</a>
+        {% endif %}
+      </div>
+      {% if plan.price > 0 %}
+      <div style="font-size:13px;color:var(--muted);">Status: <span style="color:var(--green);">{{ user.subscription_status or 'active' }}</span></div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Plan features -->
+  <div class="card" style="margin-bottom:20px;">
+    <div style="padding:20px 24px;border-bottom:1px solid var(--border);font-weight:600;">Plan limits</div>
+    <div class="card-body">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
+        {% for label, val in [('Searches/day', plan.searches_per_day), ('Leads per search', plan.leads_per_search), ('Saved leads', plan.saved_leads_limit), ('Outreach/day', plan.outreach_per_day)] %}
+        <div style="background:var(--surface2);border-radius:8px;padding:14px;">
+          <div style="font-size:11px;color:var(--muted);margin-bottom:4px;font-family:'DM Mono',monospace;text-transform:uppercase;letter-spacing:1px;">{{ label }}</div>
+          <div style="font-size:20px;font-weight:600;">{{ val }}</div>
+        </div>
+        {% endfor %}
+      </div>
+      <div style="margin-top:16px;display:flex;gap:16px;font-size:13px;">
+        <span style="color:{{ 'var(--green)' if plan.ai_outreach else 'var(--muted)' }};">{{ '✓' if plan.ai_outreach else '✗' }} AI outreach</span>
+        <span style="color:{{ 'var(--green)' if plan.export else 'var(--muted)' }};">{{ '✓' if plan.export else '✗' }} CSV export</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Change password -->
+  <div class="card" style="margin-bottom:20px;">
+    <div style="padding:20px 24px;border-bottom:1px solid var(--border);font-weight:600;">Change Password</div>
+    <div class="card-body">
+      <div style="margin-bottom:14px;">
+        <label style="font-size:12px;color:var(--muted);display:block;margin-bottom:6px;text-transform:uppercase;letter-spacing:0.5px;">Current password</label>
+        <input type="password" id="currentPw" style="background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:10px 14px;color:var(--text);font-size:14px;outline:none;width:100%;font-family:'Outfit',sans-serif;">
+      </div>
+      <div style="margin-bottom:14px;">
+        <label style="font-size:12px;color:var(--muted);display:block;margin-bottom:6px;text-transform:uppercase;letter-spacing:0.5px;">New password</label>
+        <input type="password" id="newPw" style="background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:10px 14px;color:var(--text);font-size:14px;outline:none;width:100%;font-family:'Outfit',sans-serif;" placeholder="8+ characters">
+      </div>
+      <div style="margin-bottom:20px;">
+        <label style="font-size:12px;color:var(--muted);display:block;margin-bottom:6px;text-transform:uppercase;letter-spacing:0.5px;">Confirm new password</label>
+        <input type="password" id="confirmPw" style="background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:10px 14px;color:var(--text);font-size:14px;outline:none;width:100%;font-family:'Outfit',sans-serif;">
+      </div>
+      <button class="btn btn-primary" onclick="changePassword()">Update password</button>
+      <span id="pwMsg" style="font-size:13px;margin-left:12px;display:none;"></span>
+    </div>
+  </div>
+
+  <!-- Danger zone -->
+  <div class="card" style="border-color:rgba(255,48,96,0.2);">
+    <div style="padding:20px 24px;border-bottom:1px solid rgba(255,48,96,0.15);font-weight:600;color:var(--hot);">Danger Zone</div>
+    <div class="card-body">
+      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;">
+        <div>
+          <div style="font-weight:500;margin-bottom:4px;">Delete account</div>
+          <div style="font-size:13px;color:var(--muted);">Permanently delete your account and all data. This cannot be undone.</div>
+        </div>
+        <button class="btn btn-danger" onclick="showDeleteModal()">Delete account</button>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- Delete account modal -->
+<div id="deleteModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.7);backdrop-filter:blur(4px);z-index:200;align-items:center;justify-content:center;padding:20px;">
+  <div style="background:var(--surface);border:1px solid rgba(255,48,96,0.3);border-radius:16px;width:100%;max-width:420px;padding:32px;">
+    <div style="font-weight:700;font-size:18px;margin-bottom:8px;color:var(--hot);">Delete your account?</div>
+    <div style="font-size:14px;color:var(--muted);margin-bottom:24px;">This will permanently delete all your data including saved leads and search history. This cannot be undone.</div>
+    <label style="font-size:12px;color:var(--muted);display:block;margin-bottom:6px;text-transform:uppercase;letter-spacing:0.5px;">Enter your password to confirm</label>
+    <input type="password" id="deleteConfirmPw" style="background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:10px 14px;color:var(--text);font-size:14px;outline:none;width:100%;margin-bottom:20px;font-family:'Outfit',sans-serif;">
+    <div style="display:flex;gap:8px;">
+      <button class="btn btn-ghost" onclick="hideDeleteModal()" style="flex:1;">Cancel</button>
+      <button class="btn btn-danger" onclick="deleteAccount()" style="flex:1;">Yes, delete everything</button>
+    </div>
+    <div id="deleteErr" style="font-size:13px;color:var(--hot);margin-top:12px;display:none;"></div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+async function saveProfile(){
+  const name = document.getElementById('nameInput').value.trim();
+  if(!name) return;
+  const res = await fetch('/api/update_profile',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name})});
+  const data = await res.json();
+  if(data.success){ const m=document.getElementById('saveMsg'); m.style.display='inline'; setTimeout(()=>m.style.display='none',3000); }
+}
+
+async function changePassword(){
+  const current = document.getElementById('currentPw').value;
+  const newPw = document.getElementById('newPw').value;
+  const confirm = document.getElementById('confirmPw').value;
+  const msg = document.getElementById('pwMsg');
+
+  if(newPw !== confirm){
+    msg.textContent = '✗ Passwords do not match'; msg.style.color='var(--hot)'; msg.style.display='inline'; return;
+  }
+  if(newPw.length < 8){
+    msg.textContent = '✗ Must be at least 8 characters'; msg.style.color='var(--hot)'; msg.style.display='inline'; return;
+  }
+
+  const res = await fetch('/api/change_password',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({current_password:current,new_password:newPw})});
+  const data = await res.json();
+  if(data.success){
+    msg.textContent = '✓ Password updated'; msg.style.color='var(--green)'; msg.style.display='inline';
+    document.getElementById('currentPw').value='';
+    document.getElementById('newPw').value='';
+    document.getElementById('confirmPw').value='';
+    setTimeout(()=>msg.style.display='none',3000);
+  } else {
+    msg.textContent = '✗ ' + (data.error||'Error'); msg.style.color='var(--hot)'; msg.style.display='inline';
+  }
+}
+
+function showDeleteModal(){ document.getElementById('deleteModal').style.display='flex'; }
+function hideDeleteModal(){ document.getElementById('deleteModal').style.display='none'; }
+
+async function deleteAccount(){
+  const pw = document.getElementById('deleteConfirmPw').value;
+  const err = document.getElementById('deleteErr');
+  const res = await fetch('/api/delete_account',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:pw})});
+  const data = await res.json();
+  if(data.success){ window.location.href = '/'; }
+  else { err.textContent = data.error||'Error'; err.style.display='block'; }
+}
+</script>
+{% endblock %}

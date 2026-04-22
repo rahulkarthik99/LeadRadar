@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}Saved Leads — LeadRadar{% endblock %}
+{% block content %}
+<div class="container">
+    <h1 style="font-family: 'Bebas Neue', sans-serif; font-size: 48px; margin-bottom: 24px;">Saved Leads</h1>
+    
+    {% if not leads %}
+    <div style="background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 60px; text-align: center;">
+        <div style="font-size: 48px; margin-bottom: 20px;">📌</div>
+        <h3 style="margin-bottom: 8px;">No saved leads yet</h3>
+        <p style="color: var(--muted); margin-bottom: 24px;">Start searching and save promising leads.</p>
+        <a href="/search" class="btn btn-primary">Find Leads →</a>
+    </div>
+    {% else %}
+    
+    <div style="margin-bottom: 20px;">
+        <button onclick="exportLeads()" class="btn" style="padding: 10px 20px;">📥 Export CSV</button>
+    </div>
+    
+    <div style="background: var(--surface); border: 1px solid var(--border); border-radius: 12px; overflow: hidden;">
+        <table style="width: 100%;">
+            <thead>
+                <tr style="background: var(--surface2);">
+                    <th style="padding: 12px 16px; text-align: left;">Title</th>
+                    <th style="padding: 12px 16px; text-align: left;">Subreddit</th>
+                    <th style="padding: 12px 16px; text-align: left;">Score</th>
+                    <th style="padding: 12px 16px; text-align: left;">Budget</th>
+                    <th style="padding: 12px 16px; text-align: left;">Status</th>
+                    <th style="padding: 12px 16px; text-align: left;">Saved</th>
+                    <th style="padding: 12px 16px; text-align: left;"></th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for lead in leads %}
+                <tr style="border-top: 1px solid var(--border);">
+                    <td style="padding: 16px;">
+                        <div style="font-weight: 500;">{{ lead.title[:60] }}...</div>
+                        <div style="font-size: 12px; color: var(--muted); margin-top: 4px;">{{ lead.url }}</div>
+                    </td>
+                    <td style="padding: 16px;">r/{{ lead.subreddit }}</td>
+                    <td style="padding: 16px;">
+                        <span style="background: var(--surface2); padding: 4px 8px; border-radius: 12px; font-size: 12px;">
+                            {{ lead.lead_score }}/10
+                        </span>
+                    </td>
+                    <td style="padding: 16px; color: var(--green);">{{ lead.budget or '—' }}</td>
+                    <td style="padding: 16px;">
+                        <select onchange="updateStatus('{{ lead.id }}', this.value)" style="background: var(--surface2); border: 1px solid var(--border); border-radius: 4px; padding: 4px; color: var(--text); font-size: 12px;">
+                            <option value="new" {% if lead.status == 'new' %}selected{% endif %}>🆕 New</option>
+                            <option value="contacted" {% if lead.status == 'contacted' %}selected{% endif %}>📨 Contacted</option>
+                            <option value="replied" {% if lead.status == 'replied' %}selected{% endif %}>💬 Replied</option>
+                            <option value="closed" {% if lead.status == 'closed' %}selected{% endif %}>✅ Closed</option>
+                        </select>
+                    </td>
+                    <td style

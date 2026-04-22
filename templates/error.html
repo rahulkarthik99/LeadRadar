@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{{ code }} — LeadRadar</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Outfit:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0c0c10;--surface:#14141a;--border:rgba(255,255,255,0.08);--orange:#e8440a;--text:#f0f0f8;--muted:#6b6b80;}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:'Outfit',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;display:flex;align-items:center;justify-content:center;text-align:center;}
+.code{font-family:'Bebas Neue',sans-serif;font-size:clamp(80px,20vw,160px);line-height:1;color:var(--orange);opacity:0.3;margin-bottom:16px;}
+h1{font-family:'Bebas Neue',sans-serif;font-size:32px;margin-bottom:12px;}
+p{color:var(--muted);font-size:15px;max-width:380px;line-height:1.6;margin-bottom:32px;}
+.btn{display:inline-flex;align-items:center;gap:8px;background:var(--orange);color:white;padding:12px 28px;border-radius:8px;text-decoration:none;font-weight:600;font-size:15px;}
+.btn:hover{opacity:0.9;}
+</style>
+</head>
+<body>
+<div>
+  <div class="code">{{ code }}</div>
+  <h1>{% if code == 404 %}Page not found{% elif code == 500 %}Server error{% else %}Access denied{% endif %}</h1>
+  <p>{{ message }}</p>
+  <a href="/" class="btn">← Go home</a>
+</div>
+</body>
+</html>

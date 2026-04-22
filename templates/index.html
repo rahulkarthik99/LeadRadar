@@ -1,0 +1,1223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LeadRadar — Reddit Lead Finder</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #0a0a0f;
+            --surface: #111118;
+            --surface2: #1a1a24;
+            --border: rgba(255,255,255,0.07);
+            --border-bright: rgba(255,255,255,0.15);
+            --accent: #ff4d00;
+            --accent2: #ff8c42;
+            --hot: #ff3366;
+            --green: #00e5a0;
+            --blue: #4d9fff;
+            --text: #f0f0f8;
+            --muted: #6b6b80;
+            --muted2: #9090a8;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'DM Sans', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* Grid background */
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background-image:
+                linear-gradient(rgba(255,77,0,0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255,77,0,0.03) 1px, transparent 1px);
+            background-size: 40px 40px;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .layout {
+            display: grid;
+            grid-template-columns: 280px 1fr;
+            min-height: 100vh;
+            position: relative;
+            z-index: 1;
+        }
+
+        /* ── SIDEBAR ── */
+        .sidebar {
+            background: var(--surface);
+            border-right: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            position: sticky;
+            top: 0;
+            height: 100vh;
+            overflow-y: auto;
+        }
+
+        .logo {
+            padding: 28px 24px 20px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .logo-mark {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 4px;
+        }
+
+        .logo-icon {
+            width: 32px;
+            height: 32px;
+            background: var(--accent);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+        }
+
+        .logo h1 {
+            font-family: 'Syne', sans-serif;
+            font-weight: 800;
+            font-size: 20px;
+            color: var(--text);
+            letter-spacing: -0.5px;
+        }
+
+        .logo p {
+            font-size: 11px;
+            color: var(--muted);
+            font-family: 'DM Mono', monospace;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .sidebar-section {
+            padding: 20px 16px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .sidebar-section label {
+            display: block;
+            font-size: 10px;
+            font-family: 'DM Mono', monospace;
+            color: var(--muted);
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            margin-bottom: 10px;
+        }
+
+        .search-input {
+            width: 100%;
+            background: var(--surface2);
+            border: 1px solid var(--border-bright);
+            border-radius: 10px;
+            padding: 12px 14px;
+            color: var(--text);
+            font-family: 'DM Sans', sans-serif;
+            font-size: 14px;
+            transition: all 0.2s;
+            outline: none;
+        }
+
+        .search-input:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px rgba(255,77,0,0.1);
+        }
+
+        .search-input::placeholder { color: var(--muted); }
+
+        .quick-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-top: 10px;
+        }
+
+        .tag {
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 4px 10px;
+            font-size: 11px;
+            color: var(--muted2);
+            cursor: pointer;
+            transition: all 0.15s;
+            font-family: 'DM Mono', monospace;
+        }
+
+        .tag:hover {
+            border-color: var(--accent);
+            color: var(--accent);
+            background: rgba(255,77,0,0.05);
+        }
+
+        .filter-group {
+            margin-bottom: 14px;
+        }
+
+        .filter-group label {
+            display: block;
+            font-size: 10px;
+            color: var(--muted);
+            font-family: 'DM Mono', monospace;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 6px;
+        }
+
+        .filter-select, .filter-input {
+            width: 100%;
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 8px 12px;
+            color: var(--text);
+            font-size: 13px;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        .filter-select:focus, .filter-input:focus {
+            border-color: var(--accent);
+        }
+
+        .profile-section {
+            padding: 16px;
+        }
+
+        .profile-section label {
+            display: block;
+            font-size: 10px;
+            color: var(--muted);
+            font-family: 'DM Mono', monospace;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 6px;
+            margin-top: 10px;
+        }
+
+        .profile-section label:first-child { margin-top: 0; }
+
+        .search-btn {
+            width: 100%;
+            background: var(--accent);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            padding: 13px;
+            font-family: 'Syne', sans-serif;
+            font-weight: 700;
+            font-size: 14px;
+            letter-spacing: 0.5px;
+            cursor: pointer;
+            transition: all 0.2s;
+            margin-top: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .search-btn:hover {
+            background: var(--accent2);
+            transform: translateY(-1px);
+            box-shadow: 0 8px 20px rgba(255,77,0,0.3);
+        }
+
+        .search-btn:active { transform: translateY(0); }
+
+        .search-btn.loading {
+            opacity: 0.7;
+            cursor: not-allowed;
+        }
+
+        /* ── MAIN ── */
+        .main {
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+
+        .topbar {
+            padding: 20px 32px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: rgba(10,10,15,0.8);
+            backdrop-filter: blur(10px);
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+
+        .topbar-left {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .current-search {
+            font-family: 'Syne', sans-serif;
+            font-weight: 700;
+            font-size: 20px;
+            color: var(--text);
+        }
+
+        .current-search span {
+            color: var(--accent);
+        }
+
+        .stats-pills {
+            display: flex;
+            gap: 8px;
+        }
+
+        .pill {
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 4px 12px;
+            font-size: 12px;
+            font-family: 'DM Mono', monospace;
+            color: var(--muted2);
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .pill.hot { border-color: rgba(255,51,102,0.3); color: var(--hot); background: rgba(255,51,102,0.05); }
+        .pill.total { border-color: rgba(77,159,255,0.3); color: var(--blue); background: rgba(77,159,255,0.05); }
+
+        .view-tabs {
+            display: flex;
+            gap: 4px;
+            background: var(--surface2);
+            border-radius: 8px;
+            padding: 3px;
+        }
+
+        .view-tab {
+            padding: 5px 14px;
+            border-radius: 6px;
+            font-size: 12px;
+            cursor: pointer;
+            transition: all 0.15s;
+            color: var(--muted);
+            border: none;
+            background: none;
+            font-family: 'DM Mono', monospace;
+        }
+
+        .view-tab.active {
+            background: var(--surface);
+            color: var(--text);
+        }
+
+        /* ── CONTENT ── */
+        .content {
+            flex: 1;
+            padding: 24px 32px;
+        }
+
+        /* Empty state */
+        .empty-state {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 60vh;
+            text-align: center;
+            gap: 16px;
+        }
+
+        .empty-icon {
+            width: 80px;
+            height: 80px;
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 36px;
+            margin-bottom: 8px;
+        }
+
+        .empty-state h2 {
+            font-family: 'Syne', sans-serif;
+            font-weight: 700;
+            font-size: 24px;
+        }
+
+        .empty-state p {
+            color: var(--muted2);
+            max-width: 400px;
+            font-size: 14px;
+            line-height: 1.6;
+        }
+
+        .example-searches {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            justify-content: center;
+            margin-top: 8px;
+        }
+
+        .example-tag {
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 6px 14px;
+            font-size: 13px;
+            color: var(--muted2);
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+
+        .example-tag:hover {
+            border-color: var(--accent);
+            color: var(--accent);
+        }
+
+        /* Loading state */
+        .loading-state {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 60vh;
+            gap: 20px;
+        }
+
+        .loading-state.show { display: flex; }
+
+        .radar {
+            width: 80px;
+            height: 80px;
+            position: relative;
+        }
+
+        .radar-circle {
+            position: absolute;
+            border-radius: 50%;
+            border: 1px solid rgba(255,77,0,0.3);
+            animation: radar-pulse 2s ease-out infinite;
+        }
+
+        .radar-circle:nth-child(1) { inset: 0; animation-delay: 0s; }
+        .radar-circle:nth-child(2) { inset: 15px; animation-delay: 0.5s; }
+        .radar-circle:nth-child(3) { inset: 30px; animation-delay: 1s; }
+
+        .radar-dot {
+            position: absolute;
+            inset: 35px;
+            background: var(--accent);
+            border-radius: 50%;
+        }
+
+        @keyframes radar-pulse {
+            0% { transform: scale(0.8); opacity: 1; }
+            100% { transform: scale(1.4); opacity: 0; }
+        }
+
+        .loading-text {
+            font-family: 'DM Mono', monospace;
+            font-size: 13px;
+            color: var(--muted2);
+            animation: blink 1s ease-in-out infinite;
+        }
+
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.4; }
+        }
+
+        /* Leads grid */
+        .leads-grid {
+            display: grid;
+            gap: 14px;
+        }
+
+        .lead-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 20px;
+            transition: all 0.2s;
+            cursor: default;
+            animation: card-in 0.3s ease both;
+        }
+
+        @keyframes card-in {
+            from { opacity: 0; transform: translateY(12px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .lead-card:hover {
+            border-color: var(--border-bright);
+            background: var(--surface2);
+            transform: translateY(-2px);
+            box-shadow: 0 8px 30px rgba(0,0,0,0.3);
+        }
+
+        .lead-card.is-hot {
+            border-color: rgba(255,51,102,0.2);
+        }
+
+        .lead-header {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 10px;
+        }
+
+        .lead-badges {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-shrink: 0;
+        }
+
+        .badge {
+            border-radius: 6px;
+            padding: 3px 8px;
+            font-size: 11px;
+            font-family: 'DM Mono', monospace;
+            font-weight: 500;
+        }
+
+        .badge-hot {
+            background: rgba(255,51,102,0.15);
+            color: var(--hot);
+            border: 1px solid rgba(255,51,102,0.3);
+        }
+
+        .badge-score {
+            background: var(--surface2);
+            color: var(--muted2);
+            border: 1px solid var(--border);
+        }
+
+        .badge-score.high { color: var(--green); border-color: rgba(0,229,160,0.3); background: rgba(0,229,160,0.05); }
+        .badge-score.med { color: var(--blue); border-color: rgba(77,159,255,0.3); background: rgba(77,159,255,0.05); }
+
+        .lead-title {
+            font-family: 'Syne', sans-serif;
+            font-weight: 600;
+            font-size: 15px;
+            color: var(--text);
+            line-height: 1.4;
+        }
+
+        .lead-body {
+            font-size: 13px;
+            color: var(--muted2);
+            line-height: 1.6;
+            margin-bottom: 14px;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+
+        .lead-meta {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            font-size: 12px;
+            font-family: 'DM Mono', monospace;
+            color: var(--muted);
+            flex-wrap: wrap;
+        }
+
+        .meta-item {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .budget-tag {
+            background: rgba(0,229,160,0.08);
+            border: 1px solid rgba(0,229,160,0.2);
+            color: var(--green);
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 11px;
+            font-family: 'DM Mono', monospace;
+        }
+
+        .lead-actions {
+            display: flex;
+            gap: 8px;
+            margin-top: 14px;
+            padding-top: 14px;
+            border-top: 1px solid var(--border);
+        }
+
+        .btn {
+            padding: 7px 14px;
+            border-radius: 8px;
+            font-size: 12px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.15s;
+            border: none;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            font-family: 'DM Sans', sans-serif;
+        }
+
+        .btn-primary {
+            background: var(--accent);
+            color: white;
+        }
+
+        .btn-primary:hover { background: var(--accent2); }
+
+        .btn-ghost {
+            background: var(--surface2);
+            color: var(--muted2);
+            border: 1px solid var(--border);
+        }
+
+        .btn-ghost:hover { border-color: var(--border-bright); color: var(--text); }
+
+        .btn-view {
+            background: transparent;
+            color: var(--muted);
+            border: 1px solid var(--border);
+            margin-left: auto;
+        }
+
+        .btn-view:hover { color: var(--blue); border-color: rgba(77,159,255,0.3); }
+
+        /* Outreach Modal */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.7);
+            backdrop-filter: blur(4px);
+            z-index: 100;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .modal-overlay.show { display: flex; }
+
+        .modal {
+            background: var(--surface);
+            border: 1px solid var(--border-bright);
+            border-radius: 16px;
+            width: 100%;
+            max-width: 600px;
+            max-height: 90vh;
+            overflow-y: auto;
+            animation: modal-in 0.2s ease;
+        }
+
+        @keyframes modal-in {
+            from { opacity: 0; transform: scale(0.96) translateY(10px); }
+            to { opacity: 1; transform: scale(1) translateY(0); }
+        }
+
+        .modal-header {
+            padding: 20px 24px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .modal-header h3 {
+            font-family: 'Syne', sans-serif;
+            font-weight: 700;
+            font-size: 16px;
+        }
+
+        .modal-close {
+            width: 28px;
+            height: 28px;
+            background: var(--surface2);
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            color: var(--muted);
+            font-size: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.15s;
+        }
+
+        .modal-close:hover { color: var(--text); }
+
+        .modal-body { padding: 20px 24px; }
+
+        .style-tabs {
+            display: flex;
+            gap: 6px;
+            margin-bottom: 16px;
+        }
+
+        .style-tab {
+            flex: 1;
+            padding: 8px;
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            font-size: 12px;
+            color: var(--muted2);
+            cursor: pointer;
+            text-align: center;
+            transition: all 0.15s;
+            font-family: 'DM Mono', monospace;
+        }
+
+        .style-tab.active {
+            border-color: var(--accent);
+            color: var(--accent);
+            background: rgba(255,77,0,0.05);
+        }
+
+        .outreach-text {
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 16px;
+            font-size: 13px;
+            line-height: 1.7;
+            color: var(--text);
+            white-space: pre-wrap;
+            min-height: 200px;
+            font-family: 'DM Sans', sans-serif;
+        }
+
+        .modal-footer {
+            padding: 16px 24px;
+            border-top: 1px solid var(--border);
+            display: flex;
+            gap: 8px;
+            justify-content: flex-end;
+        }
+
+        /* Stats debug panel */
+        .stats-debug {
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 14px 16px;
+            margin-bottom: 20px;
+            font-family: 'DM Mono', monospace;
+            font-size: 11px;
+            color: var(--muted);
+            display: none;
+        }
+
+        .stats-debug.show { display: block; }
+
+        .stats-debug-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+            gap: 8px;
+            margin-top: 8px;
+        }
+
+        .stat-item { color: var(--muted2); }
+        .stat-item span { color: var(--text); }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar { width: 4px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: var(--border-bright); border-radius: 2px; }
+
+        /* No results */
+        .no-results {
+            text-align: center;
+            padding: 60px 20px;
+            color: var(--muted2);
+        }
+
+        .no-results h3 {
+            font-family: 'Syne', sans-serif;
+            font-size: 18px;
+            margin-bottom: 8px;
+            color: var(--text);
+        }
+
+        .no-results p { font-size: 13px; line-height: 1.6; }
+
+        .saved-indicator {
+            color: var(--green);
+            font-size: 11px;
+            font-family: 'DM Mono', monospace;
+        }
+    </style>
+</head>
+<body>
+
+<div class="layout">
+
+    <!-- ── SIDEBAR ── -->
+    <aside class="sidebar">
+        <div class="logo">
+            <div class="logo-mark">
+                <div class="logo-icon">🎯</div>
+                <h1>LeadRadar</h1>
+            </div>
+            <p>Reddit Lead Finder · Universal</p>
+        </div>
+
+        <div class="sidebar-section">
+            <label>Search for</label>
+            <input type="text" class="search-input" id="professionInput"
+                placeholder="e.g. developer, designer, lawyer..." autocomplete="off">
+            <div class="quick-tags" id="presetTags">
+                <span class="tag" onclick="setPreset('developer')">developer</span>
+                <span class="tag" onclick="setPreset('designer')">designer</span>
+                <span class="tag" onclick="setPreset('writer')">writer</span>
+                <span class="tag" onclick="setPreset('video editor')">video editor</span>
+                <span class="tag" onclick="setPreset('marketer')">marketer</span>
+                <span class="tag" onclick="setPreset('photographer')">photographer</span>
+                <span class="tag" onclick="setPreset('virtual assistant')">VA</span>
+                <span class="tag" onclick="setPreset('accountant')">accountant</span>
+                <span class="tag" onclick="setPreset('lawyer')">lawyer</span>
+                <span class="tag" onclick="setPreset('tutor')">tutor</span>
+            </div>
+        </div>
+
+        <div class="sidebar-section">
+            <label>Filters</label>
+            <div class="filter-group">
+                <label>Post age</label>
+                <select class="filter-select" id="maxAge">
+                    <option value="24">Last 24 hours</option>
+                    <option value="72">Last 3 days</option>
+                    <option value="168" selected>Last 7 days</option>
+                    <option value="720">Last 30 days</option>
+                </select>
+            </div>
+            <div class="filter-group">
+                <label>Minimum score</label>
+                <select class="filter-select" id="minScore">
+                    <option value="1">Show all</option>
+                    <option value="6">6+ (Good)</option>
+                    <option value="8">8+ (Hot)</option>
+                    <option value="10">10 only (Best)</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="profile-section sidebar-section">
+            <label>Your name (for outreach)</label>
+            <input type="text" class="filter-input" id="yourName" placeholder="Alex">
+            <label>Your portfolio URL</label>
+            <input type="text" class="filter-input" id="yourPortfolio" placeholder="https://...">
+        </div>
+
+        <div style="padding: 16px;">
+            <button class="search-btn" id="searchBtn" onclick="runSearch()">
+                <span id="btnText">🔍 Find Leads</span>
+            </button>
+        </div>
+    </aside>
+
+    <!-- ── MAIN ── -->
+    <main class="main">
+        <div class="topbar">
+            <div class="topbar-left">
+                <div class="current-search" id="currentSearch">
+                    LeadRadar <span>·</span> Universal
+                </div>
+                <div class="stats-pills" id="statsPills" style="display:none;">
+                    <div class="pill total" id="pillTotal">0 leads</div>
+                    <div class="pill hot" id="pillHot">0 hot</div>
+                </div>
+            </div>
+            <div style="display:flex;gap:8px;align-items:center;">
+                <button class="view-tab active" id="tabLeads" onclick="switchTab('leads')" style="padding:6px 14px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;color:var(--text);cursor:pointer;font-family:'DM Mono',monospace;font-size:12px;">Leads</button>
+                <button class="view-tab" id="tabSaved" onclick="switchTab('saved')" style="padding:6px 14px;background:transparent;border:1px solid var(--border);border-radius:8px;color:var(--muted);cursor:pointer;font-family:'DM Mono',monospace;font-size:12px;">Saved</button>
+            </div>
+        </div>
+
+        <div class="content">
+
+            <!-- Stats debug -->
+            <div class="stats-debug" id="statsDebug">
+                <span style="color:var(--muted2);font-weight:500;">Scan results</span>
+                <div class="stats-debug-grid" id="statsGrid"></div>
+            </div>
+
+            <!-- Empty state -->
+            <div class="empty-state" id="emptyState">
+                <div class="empty-icon">📡</div>
+                <h2>Find your next client on Reddit</h2>
+                <p>Search for any profession or service. LeadRadar scans Reddit for people actively looking to hire — filtering out noise and people offering services.</p>
+                <div class="example-searches">
+                    <span class="example-tag" onclick="setAndSearch('developer')">developer</span>
+                    <span class="example-tag" onclick="setAndSearch('logo designer')">logo designer</span>
+                    <span class="example-tag" onclick="setAndSearch('copywriter')">copywriter</span>
+                    <span class="example-tag" onclick="setAndSearch('social media manager')">social media manager</span>
+                    <span class="example-tag" onclick="setAndSearch('plumber')">plumber</span>
+                </div>
+            </div>
+
+            <!-- Loading state -->
+            <div class="loading-state" id="loadingState">
+                <div class="radar">
+                    <div class="radar-circle"></div>
+                    <div class="radar-circle"></div>
+                    <div class="radar-circle"></div>
+                    <div class="radar-dot"></div>
+                </div>
+                <div class="loading-text" id="loadingText">Scanning Reddit...</div>
+            </div>
+
+            <!-- Results -->
+            <div class="leads-grid" id="leadsGrid" style="display:none;"></div>
+
+            <!-- Saved -->
+            <div class="leads-grid" id="savedGrid" style="display:none;"></div>
+
+        </div>
+    </main>
+</div>
+
+<!-- Outreach Modal -->
+<div class="modal-overlay" id="outreachModal">
+    <div class="modal">
+        <div class="modal-header">
+            <h3>✍️ Generate Outreach Message</h3>
+            <button class="modal-close" onclick="closeModal()">✕</button>
+        </div>
+        <div class="modal-body">
+            <div class="style-tabs">
+                <div class="style-tab active" onclick="setStyle('professional', this)">Professional</div>
+                <div class="style-tab" onclick="setStyle('casual', this)">Casual</div>
+                <div class="style-tab" onclick="setStyle('value_first', this)">Value First</div>
+            </div>
+            <div class="outreach-text" id="outreachText">Generating message...</div>
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-ghost" onclick="closeModal()">Close</button>
+            <button class="btn btn-primary" onclick="copyOutreach()">📋 Copy Message</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    let currentLeads = [];
+    let currentProfession = '';
+    let currentStyle = 'professional';
+    let currentModalLead = null;
+    let currentTab = 'leads';
+
+    const loadingMessages = [
+        'Scanning Reddit...',
+        'Filtering noise...',
+        'Detecting intent...',
+        'Scoring leads...',
+        'Almost there...'
+    ];
+
+    let loadingInterval = null;
+
+    function setPreset(val) {
+        document.getElementById('professionInput').value = val;
+    }
+
+    function setAndSearch(val) {
+        setPreset(val);
+        runSearch();
+    }
+
+    function switchTab(tab) {
+        currentTab = tab;
+        document.getElementById('tabLeads').style.background = tab === 'leads' ? 'var(--surface2)' : 'transparent';
+        document.getElementById('tabLeads').style.color = tab === 'leads' ? 'var(--text)' : 'var(--muted)';
+        document.getElementById('tabSaved').style.background = tab === 'saved' ? 'var(--surface2)' : 'transparent';
+        document.getElementById('tabSaved').style.color = tab === 'saved' ? 'var(--text)' : 'var(--muted)';
+
+        if (tab === 'saved') {
+            loadSaved();
+        } else {
+            document.getElementById('savedGrid').style.display = 'none';
+            if (currentLeads.length > 0) {
+                document.getElementById('leadsGrid').style.display = 'grid';
+            }
+        }
+    }
+
+    async function runSearch() {
+        const profession = document.getElementById('professionInput').value.trim();
+        if (!profession) {
+            document.getElementById('professionInput').focus();
+            return;
+        }
+
+        currentProfession = profession;
+        currentLeads = [];
+
+        // UI state: loading
+        document.getElementById('emptyState').style.display = 'none';
+        document.getElementById('leadsGrid').style.display = 'none';
+        document.getElementById('savedGrid').style.display = 'none';
+        document.getElementById('statsDebug').classList.remove('show');
+        document.getElementById('loadingState').classList.add('show');
+        document.getElementById('statsPills').style.display = 'none';
+        document.getElementById('searchBtn').classList.add('loading');
+        document.getElementById('searchBtn').disabled = true;
+
+        document.getElementById('currentSearch').innerHTML = `Searching for <span>${profession}</span>`;
+
+        let msgIdx = 0;
+        loadingInterval = setInterval(() => {
+            msgIdx = (msgIdx + 1) % loadingMessages.length;
+            document.getElementById('loadingText').textContent = loadingMessages[msgIdx];
+        }, 1200);
+
+        try {
+            const resp = await fetch('/api/search', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    profession,
+                    max_age_hours: parseInt(document.getElementById('maxAge').value),
+                    min_score: parseInt(document.getElementById('minScore').value)
+                })
+            });
+
+            const data = await resp.json();
+            clearInterval(loadingInterval);
+
+            document.getElementById('loadingState').classList.remove('show');
+            document.getElementById('searchBtn').classList.remove('loading');
+            document.getElementById('searchBtn').disabled = false;
+
+            if (!data.success) {
+                showError(data.error || 'Search failed');
+                return;
+            }
+
+            currentLeads = data.leads || [];
+            renderLeads(currentLeads);
+            renderStats(data.stats, currentLeads);
+
+        } catch (e) {
+            clearInterval(loadingInterval);
+            document.getElementById('loadingState').classList.remove('show');
+            document.getElementById('searchBtn').classList.remove('loading');
+            document.getElementById('searchBtn').disabled = false;
+            showError('Network error — is the server running?');
+        }
+    }
+
+    function renderLeads(leads) {
+        const grid = document.getElementById('leadsGrid');
+        const hot = leads.filter(l => l.is_hot).length;
+
+        document.getElementById('pillTotal').textContent = `${leads.length} leads`;
+        document.getElementById('pillHot').textContent = `${hot} hot`;
+        document.getElementById('statsPills').style.display = 'flex';
+
+        if (leads.length === 0) {
+            grid.innerHTML = `<div class="no-results">
+                <h3>No leads found</h3>
+                <p>Try a broader search term, or increase the post age filter. Reddit may also be rate-limiting — wait a minute and try again.</p>
+            </div>`;
+            grid.style.display = 'block';
+            return;
+        }
+
+        grid.innerHTML = leads.map((lead, i) => renderCard(lead, i)).join('');
+        grid.style.display = 'grid';
+    }
+
+    function renderCard(lead, i) {
+        const scoreClass = lead.lead_score >= 9 ? 'high' : lead.lead_score >= 7 ? 'med' : '';
+        const age = lead.age_hours < 1 ? 'just now' :
+                    lead.age_hours < 24 ? `${Math.round(lead.age_hours)}h ago` :
+                    `${Math.round(lead.age_hours/24)}d ago`;
+
+        const budgetBadge = lead.budget ? `<span class="budget-tag">💰 ${lead.budget}</span>` : '';
+        const hotBadge = lead.is_hot ? `<span class="badge badge-hot">🔥 HOT</span>` : '';
+
+        return `<div class="lead-card ${lead.is_hot ? 'is-hot' : ''}" style="animation-delay:${i * 0.04}s">
+            <div class="lead-header">
+                <div class="lead-title">${escapeHtml(lead.title)}</div>
+                <div class="lead-badges">
+                    ${hotBadge}
+                    <span class="badge badge-score ${scoreClass}">${lead.lead_score}/10</span>
+                </div>
+            </div>
+            ${lead.text ? `<div class="lead-body">${escapeHtml(lead.text)}</div>` : ''}
+            <div class="lead-meta">
+                <span class="meta-item">r/${lead.subreddit}</span>
+                <span class="meta-item">⏱ ${age}</span>
+                <span class="meta-item">💬 ${lead.comments}</span>
+                <span class="meta-item">u/${lead.author}</span>
+                ${budgetBadge}
+            </div>
+            <div class="lead-actions">
+                <button class="btn btn-primary" onclick='openOutreach(${JSON.stringify(lead).replace(/'/g, "&#39;")})'>✍️ Outreach</button>
+                <button class="btn btn-ghost" onclick='saveLead(${JSON.stringify(lead).replace(/'/g, "&#39;")}, this)'>🔖 Save</button>
+                <a href="${lead.url}" target="_blank" class="btn btn-view" style="text-decoration:none;">↗ View post</a>
+            </div>
+        </div>`;
+    }
+
+    function renderStats(stats, leads) {
+        if (!stats) return;
+        const grid = document.getElementById('statsGrid');
+        grid.innerHTML = `
+            <div class="stat-item">Scanned <span>${stats.total_scanned}</span></div>
+            <div class="stat-item">Found <span>${leads.length}</span></div>
+            <div class="stat-item">Offering rejected <span>${stats.offering_rejected}</span></div>
+            <div class="stat-item">Noise filtered <span>${stats.noise_rejected}</span></div>
+            <div class="stat-item">No intent <span>${stats.no_intent_rejected}</span></div>
+            <div class="stat-item">Not relevant <span>${stats.not_relevant_rejected}</span></div>
+            <div class="stat-item">Hot leads <span>${stats.hot_leads}</span></div>
+            <div class="stat-item">URLs tried <span>${stats.urls_tried}</span></div>
+        `;
+        document.getElementById('statsDebug').classList.add('show');
+    }
+
+    function showError(msg) {
+        document.getElementById('emptyState').style.display = 'flex';
+        document.getElementById('emptyState').innerHTML = `
+            <div class="empty-icon">⚠️</div>
+            <h2>Something went wrong</h2>
+            <p>${msg}</p>`;
+    }
+
+    // ── Outreach ──
+
+    function openOutreach(lead) {
+        currentModalLead = lead;
+        document.getElementById('outreachModal').classList.add('show');
+        generateOutreach();
+    }
+
+    function closeModal() {
+        document.getElementById('outreachModal').classList.remove('show');
+    }
+
+    function setStyle(style, el) {
+        currentStyle = style;
+        document.querySelectorAll('.style-tab').forEach(t => t.classList.remove('active'));
+        el.classList.add('active');
+        generateOutreach();
+    }
+
+    async function generateOutreach() {
+        if (!currentModalLead) return;
+        document.getElementById('outreachText').textContent = 'Generating...';
+
+        try {
+            const resp = await fetch('/api/generate_outreach', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    lead: currentModalLead,
+                    profession: currentProfession,
+                    your_name: document.getElementById('yourName').value,
+                    your_portfolio: document.getElementById('yourPortfolio').value,
+                    style: currentStyle
+                })
+            });
+            const data = await resp.json();
+            document.getElementById('outreachText').textContent = data.message || 'Failed to generate';
+        } catch(e) {
+            document.getElementById('outreachText').textContent = 'Error generating message.';
+        }
+    }
+
+    function copyOutreach() {
+        const text = document.getElementById('outreachText').textContent;
+        navigator.clipboard.writeText(text).then(() => {
+            const btn = document.querySelector('.modal-footer .btn-primary');
+            btn.textContent = '✅ Copied!';
+            setTimeout(() => btn.textContent = '📋 Copy Message', 2000);
+        });
+    }
+
+    // ── Save ──
+
+    async function saveLead(lead, btn) {
+        try {
+            const resp = await fetch('/api/save_lead', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ lead })
+            });
+            const data = await resp.json();
+            if (data.success) {
+                btn.textContent = '✅ Saved';
+                btn.disabled = true;
+                btn.style.color = 'var(--green)';
+            } else {
+                btn.textContent = '↩ ' + (data.message || 'Error');
+            }
+        } catch(e) {
+            btn.textContent = '⚠️ Error';
+        }
+    }
+
+    async function loadSaved() {
+        const grid = document.getElementById('savedGrid');
+        document.getElementById('leadsGrid').style.display = 'none';
+        grid.innerHTML = '<div style="color:var(--muted);font-family:\'DM Mono\',monospace;font-size:13px;padding:40px;text-align:center;">Loading saved leads...</div>';
+        grid.style.display = 'block';
+
+        try {
+            const resp = await fetch('/api/saved_leads');
+            const data = await resp.json();
+            const leads = data.leads || [];
+
+            if (leads.length === 0) {
+                grid.innerHTML = `<div class="no-results"><h3>No saved leads yet</h3><p>Save leads from your searches to track them here.</p></div>`;
+            } else {
+                grid.innerHTML = leads.reverse().map((lead, i) => renderCard(lead, i)).join('');
+            }
+        } catch(e) {
+            grid.innerHTML = '<div class="no-results"><h3>Error loading saved leads</h3></div>';
+        }
+    }
+
+    function escapeHtml(str) {
+        if (!str) return '';
+        return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    }
+
+    // Enter key
+    document.getElementById('professionInput').addEventListener('keydown', e => {
+        if (e.key === 'Enter') runSearch();
+    });
+
+    // Close modal on overlay click
+    document.getElementById('outreachModal').addEventListener('click', e => {
+        if (e.target === document.getElementById('outreachModal')) closeModal();
+    });
+</script>
+
+</body>
+</html>
